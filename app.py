@@ -9,6 +9,7 @@ import re
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from collections import Counter
+import nltk
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 # Page settings
 st.set_page_config(
@@ -1104,15 +1105,14 @@ with lab_tab:
             df["title"].dropna().unique(),
             key="explainable_news"
         )
-
         news_row = df[df["title"] == selected_news].iloc[0]
 
-        analyzer = SentimentIntensityAnalyzer()
+        nltk.download("vader_lexicon", quiet=True)
+     analyzer = SentimentIntensityAnalyzer()
 
         text_to_analyze = str(selected_news) + " " + str(
-            news_row.get("description", "")
-        )
-
+       news_row.get("description", "")
+   )
         scores = analyzer.polarity_scores(text_to_analyze)
 
         compound = scores["compound"]
