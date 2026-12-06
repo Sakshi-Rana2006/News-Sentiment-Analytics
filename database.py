@@ -1,64 +1,67 @@
-import sqlite3
 import os
+import psycopg2
+from dotenv import load_dotenv
 
-DB_PATH = "data/news.db"
+load_dotenv()
+
+
+def get_connection():
+    database_url = os.getenv("DATABASE_URL")
+
+    if not database_url:
+        try:
+            import streamlit as st
+            database_url = st.secrets["DATABASE_URL"]
+        except Exception:
+            raise ValueError("DATABASE_URL not found!")
+
+    return psycopg2.connect(database_url)
 
 
 def create_table():
-    # Create data folder if it doesn't exist
-    os.makedirs("data", exist_ok=True)
+    connection = get_connection()
 
-    connection = sqlite3.connect(DB_PATH)
-    cursor = connection.cursor()
+    try:
+        cursor = connection.cursor()
 
-    # Create news table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS news (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT,
-            description TEXT,
-            source TEXT,
-            published_at TEXT,
-            url TEXT,
-            sentiment_score REAL,
-            sentiment TEXT
-        )
-    """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS news (
+                id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                title TEXT,
+                description TEXT,
+                source TEXT,
+                published_at TEXT,
+                url TEXT,
+                sentiment_score DOUBLE PRECISION,
+                sentiment TEXT
+            )
+        """)
 
-    # Remove duplicate URLs, keeping the oldest record
-    cursor.execute("""
-        DELETE FROM news
-        WHERE url IS NOT NULL
-          AND url != ''
-          AND id NOT IN (
-              SELECT MIN(id)
-              FROM news
-              WHERE url IS NOT NULL AND url != ''
-              GROUP BY url
-          )
-    """)
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_news_url_unique
+            ON news(url)
+            WHERE url IS NOT NULL AND url != ''
+        """)
 
-    # Prevent duplicate URLs in future
-    cursor.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_news_url_unique
-        ON news(url)
-        WHERE url IS NOT NULL AND url != ''
-    """)
+        connection.commit()
+        cursor.close()
 
-    connection.commit()
-    connection.close()
+    finally:
+        connection.close()
 
 
 def save_news(df):
-    connection = sqlite3.connect(DB_PATH)
+    connection = get_connection()
 
     try:
+        cursor = connection.cursor()
+
         for _, row in df.iterrows():
-            connection.execute("""
+            cursor.execute("""
                 INSERT INTO news
                 (title, description, source, published_at, url,
                  sentiment_score, sentiment)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT DO NOTHING
             """, (
                 row["title"],
@@ -71,6 +74,7 @@ def save_news(df):
             ))
 
         connection.commit()
+        cursor.close()
 
     finally:
         connection.close()

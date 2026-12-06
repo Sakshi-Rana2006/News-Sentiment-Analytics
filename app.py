@@ -77,9 +77,10 @@ st.caption(
     f"{current_time.strftime('%d %B %Y, %I:%M:%S %p')}"
 )
 
-# Connect to database
-connection = sqlite3.connect("data/news.db")
+# Connect to Neon PostgreSQL database
+from database import get_connection
 
+connection = get_connection()
 
 # Read news from database
 df = pd.read_sql_query(
