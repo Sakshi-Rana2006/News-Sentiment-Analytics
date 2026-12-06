@@ -1,0 +1,9 @@
+streamlit
+pandas
+requests
+nltk
+plotly
+scikit-learn
+streamlit-autorefresh
+APScheduler
+python-dotenv
