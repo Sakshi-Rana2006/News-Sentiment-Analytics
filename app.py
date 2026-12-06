@@ -1108,7 +1108,7 @@ with lab_tab:
         news_row = df[df["title"] == selected_news].iloc[0]
 
         nltk.download("vader_lexicon", quiet=True)
-     analyzer = SentimentIntensityAnalyzer()
+        analyzer = SentimentIntensityAnalyzer()
 
         text_to_analyze = str(selected_news) + " " + str(
        news_row.get("description", "")
