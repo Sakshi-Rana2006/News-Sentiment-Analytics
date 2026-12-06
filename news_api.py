@@ -9,6 +9,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 API_KEY = os.getenv("NEWS_API_KEY")
+if not API_KEY:
+    try:
+        import streamlit as st
+        API_KEY = st.secrets["NEWS_API_KEY"]
+    except Exception:
+        API_KEY = None
 URL = "https://newsapi.org/v2/everything"
 
 
