@@ -8,3 +8,5 @@ streamlit-autorefresh
 APScheduler
 python-dotenv
 wordcloud
+pytz
+matplotlib
